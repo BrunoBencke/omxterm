@@ -444,7 +444,12 @@ app
               {
                 textEntry: trackTextEntryFocus(window.webContents, ipcMain)
                   .editing,
-                clipboardHasText: () => clipboard.readText().length > 0,
+                clipboard: () =>
+                  clipboard.readText().length > 0
+                    ? "text"
+                    : clipboard.availableFormats().includes("text/uri-list")
+                      ? "files"
+                      : "none",
               },
             );
             guardTerminalWindowClose(window, terminalApplication!);

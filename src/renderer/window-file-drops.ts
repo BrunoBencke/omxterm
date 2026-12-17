@@ -5,7 +5,10 @@ import {
 import { TERMINAL_TAB_DRAG_DATA_TYPE } from "./terminal-tabs";
 import { createFilesTerminalDropTarget } from "./files-terminal-drop-target";
 
-/** Own document navigation exclusion and keep Files, tab and native-file routes distinct. */
+/**
+ * Own document navigation exclusion and keep Files, tab and native-file routes
+ * distinct. Files pasted into a terminal insert their paths as a drop does.
+ */
 export function installWindowFileDrops(
   document: Document,
   blocked: () => boolean,
@@ -49,11 +52,31 @@ export function installWindowFileDrops(
     const insertion = format([...files]);
     if (insertion.length > 0) inject(insertion);
   };
+  // Main pastes natively only for copied files; a terminal input takes their
+  // paths before the Surface's text paste sees an empty payload.
+  const onPaste = (event: ClipboardEvent) => {
+    const data = event.clipboardData;
+    if (
+      !(event.target instanceof Element) ||
+      !event.target.classList.contains("pane-ime-input") ||
+      !data?.files.length ||
+      data.getData("text/plain") ||
+      !format
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (blocked()) return;
+    const insertion = format([...data.files]);
+    if (insertion.length > 0) inject(insertion);
+  };
+  document.addEventListener("paste", onPaste, true);
   document.addEventListener("dragover", onDragOver, true);
   document.addEventListener("dragleave", filesTarget.clear, true);
   document.addEventListener("dragend", filesTarget.clear, true);
   document.addEventListener("drop", onDrop, true);
   return () => {
+    document.removeEventListener("paste", onPaste, true);
     document.removeEventListener("dragover", onDragOver, true);
     document.removeEventListener("dragleave", filesTarget.clear, true);
     document.removeEventListener("dragend", filesTarget.clear, true);
