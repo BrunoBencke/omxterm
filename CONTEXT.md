@@ -320,8 +320,8 @@ containing the literal closing paste marker is refused without rewriting or
 partial delivery. It is not command validation; clipboard contents remain private.
 
 **Clipboard Image Input** — A local terminal program reading an image from the
-OS clipboard after OMXTerm forwards its shortcut. Image bytes do not pass
-through the PTY.
+OS clipboard after OMXTerm forwards its shortcut, or forwards the paste shortcut
+when the clipboard holds no text. Image bytes do not pass through the PTY.
 
 **Inline Terminal Image** — A bounded, memory-only PNG, RGB or RGBA image
 rendered as cell-anchored output through the supported Kitty protocol subset,

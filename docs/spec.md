@@ -2088,6 +2088,11 @@ are inserted as lexical shell-quoted text
   `CommandOrControl` resolves to `Control` off macOS, so importing another
   platform's map can do this by accident. Such a remap is honored, with a
   warning when it shadows a PTY control key on the current platform.
+- A paste shortcut pressed while the clipboard holds no text is not consumed:
+  the press reaches the PTY as the key it is, as in Windows Terminal. With paste
+  bound onto `Ctrl+V`, a program that reads a clipboard image itself still
+  gets `Ctrl+V` ([Clipboard Image Input](../CONTEXT.md)). The menu and the
+  context menu's Paste still do nothing then.
 - Terminal Paste stops active [Mirror Typing](#mirror-typing) synchronously
   before payload filtering, clipboard reads or confirmation, even for empty or
   unsupported payloads. Ordinary Protected Paste to the original target follows;

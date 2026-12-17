@@ -104,8 +104,12 @@ export function registerWindowActionDelivery(
   capture: KeybindCapture,
   palette: () => ReturnType<typeof startCommandPalette> | undefined,
   optionIdentity: OptionShortcutIdentity = { platform: process.platform },
-  textEntry: () => boolean = () => false,
+  focus: {
+    readonly textEntry?: () => boolean;
+    readonly clipboardHasText?: () => boolean;
+  } = {},
 ) {
+  const { textEntry = () => false, clipboardHasText = () => true } = focus;
   const contents = window.webContents;
   const gestures = createCompanionDismissal(window);
   const interpret = optionShortcutInterpreter(optionIdentity, () =>
@@ -126,6 +130,10 @@ export function registerWindowActionDelivery(
     contents,
     keybinds,
     (action, input) => {
+      // With no text to paste, the paste chord reaches the program as the key
+      // it is, as in Windows Terminal, so a program that reads a clipboard
+      // image itself (Claude Code on Ctrl+V) still gets the press.
+      if (action === "paste" && !clipboardHasText()) return false;
       if (ownsPhysicalPress(action) && !gestures.claimShortcut(input)) return;
       catalog()[action].invoke();
     },

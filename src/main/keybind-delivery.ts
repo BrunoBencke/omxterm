@@ -38,14 +38,15 @@ export interface KeybindWebContents {
 // both the page event and the menu shortcut (documented Electron behavior),
 // which is what guarantees one keybind fires exactly once. A key the matcher
 // does not recognize is left untouched and keeps its old path: menu shortcut
-// first, then the terminal.
+// first, then the terminal. An action whose invocation answers false declines
+// this press, which then reaches the terminal as the key it is.
 export function deliverKeybindsFromKeyEvents(
   webContents: KeybindWebContents,
   keybinds: () => TerminalKeybinds,
   invokeAction: (
     action: TerminalActionName,
     input: KeybindKeyboardInput,
-  ) => void,
+  ) => unknown,
   platform: string = "darwin",
   capture?: Pick<KeybindCapture, "intercept" | "release">,
   interpret?: (input: KeybindKeyboardInput) => AcceleratorKeyboardInput,
@@ -78,8 +79,13 @@ export function deliverKeybindsFromKeyEvents(
       platform,
     );
     if (action === undefined) return;
-    // A delivered keybind must never also reach the Terminal Surface or PTY.
-    event.preventDefault();
-    invokeAction(action, input);
+    // A delivered keybind must never also reach the Terminal Surface or PTY,
+    // even when its invocation throws.
+    let declined = false;
+    try {
+      declined = invokeAction(action, input) === false;
+    } finally {
+      if (!declined) event.preventDefault();
+    }
   });
 }
