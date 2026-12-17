@@ -97,6 +97,9 @@ export function createWindowActionSender(
   };
 }
 
+/** What a paste would find: text, only copied files, or neither. */
+export type ClipboardContent = "text" | "files" | "none";
+
 // Window-owned key delivery and palette invalidation share native lifetime.
 export function registerWindowActionDelivery(
   window: BrowserWindow,
@@ -106,10 +109,10 @@ export function registerWindowActionDelivery(
   optionIdentity: OptionShortcutIdentity = { platform: process.platform },
   focus: {
     readonly textEntry?: () => boolean;
-    readonly clipboardHasText?: () => boolean;
+    readonly clipboard?: () => ClipboardContent;
   } = {},
 ) {
-  const { textEntry = () => false, clipboardHasText = () => true } = focus;
+  const { textEntry = () => false, clipboard = () => "text" } = focus;
   const contents = window.webContents;
   const gestures = createCompanionDismissal(window);
   const interpret = optionShortcutInterpreter(optionIdentity, () =>
@@ -130,10 +133,18 @@ export function registerWindowActionDelivery(
     contents,
     keybinds,
     (action, input) => {
-      // With no text to paste, the paste chord reaches the program as the key
-      // it is, as in Windows Terminal, so a program that reads a clipboard
-      // image itself (Claude Code on Ctrl+V) still gets the press.
-      if (action === "paste" && !clipboardHasText()) return false;
+      // The paste chord follows Windows Terminal when there is no text: copied
+      // files paste as their paths, the way dropping them does, and anything
+      // else reaches the program as the key, so a program that reads a
+      // clipboard image itself (Claude Code on Ctrl+V) still gets the press.
+      if (action === "paste") {
+        const content = clipboard();
+        if (content === "files") {
+          contents.paste();
+          return;
+        }
+        if (content === "none") return false;
+      }
       if (ownsPhysicalPress(action) && !gestures.claimShortcut(input)) return;
       catalog()[action].invoke();
     },

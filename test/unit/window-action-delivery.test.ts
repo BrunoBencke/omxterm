@@ -79,15 +79,17 @@ it("keeps same-content focus but invalidates palette leases on owner/selection l
 });
 
 it.each([
-  ["text", true],
-  ["no text", false],
+  ["text", ["pasteSelectedTerminal"], 0, true],
+  ["files", [], 1, true],
+  ["none", [], 0, false],
 ] as const)(
-  "with %s on the clipboard, the paste chord pastes or reaches the terminal",
-  (_clipboard, hasText) => {
+  "the paste chord with %s on the clipboard pastes it or reaches the terminal",
+  (content, actions, nativePastes, consumed) => {
     const contents = Object.assign(new EventEmitter(), {
       mainFrame: {},
       isDestroyed: () => false,
       send: vi.fn(),
+      paste: vi.fn(),
     });
     const window = Object.assign(new EventEmitter(), { webContents: contents });
     const invoked: string[] = [];
@@ -104,7 +106,7 @@ it.each([
       createKeybindCapture("win32"),
       () => undefined,
       { platform: "win32" },
-      { clipboardHasText: () => hasText },
+      { clipboard: () => content },
     );
     const event = { defaultPrevented: false, preventDefault: vi.fn() };
     contents.emit("before-input-event", event, {
@@ -116,7 +118,8 @@ it.each([
       alt: false,
       meta: false,
     });
-    expect(invoked).toEqual(hasText ? ["pasteSelectedTerminal"] : []);
-    expect(event.preventDefault).toHaveBeenCalledTimes(hasText ? 1 : 0);
+    expect(invoked).toEqual(actions);
+    expect(contents.paste).toHaveBeenCalledTimes(nativePastes);
+    expect(event.preventDefault).toHaveBeenCalledTimes(consumed ? 1 : 0);
   },
 );
