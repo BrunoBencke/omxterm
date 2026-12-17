@@ -441,7 +441,11 @@ app
               keybindCapture,
               () => palette,
               optionShortcutIdentity,
-              trackTextEntryFocus(window.webContents, ipcMain).editing,
+              {
+                textEntry: trackTextEntryFocus(window.webContents, ipcMain)
+                  .editing,
+                clipboardHasText: () => clipboard.readText().length > 0,
+              },
             );
             guardTerminalWindowClose(window, terminalApplication!);
             const chrome = registerWindowChrome(window, ipcMain, {

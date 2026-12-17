@@ -77,3 +77,46 @@ it("keeps same-content focus but invalidates palette leases on owner/selection l
   }
   palette.dispose();
 });
+
+it.each([
+  ["text", true],
+  ["no text", false],
+] as const)(
+  "with %s on the clipboard, the paste chord pastes or reaches the terminal",
+  (_clipboard, hasText) => {
+    const contents = Object.assign(new EventEmitter(), {
+      mainFrame: {},
+      isDestroyed: () => false,
+      send: vi.fn(),
+    });
+    const window = Object.assign(new EventEmitter(), { webContents: contents });
+    const invoked: string[] = [];
+    const catalog = createCoreActionCatalog(
+      "OMXTerm",
+      new Proxy({} as TerminalApplicationMenuActions, {
+        get: (_target, name) => () => invoked.push(String(name)),
+      }),
+      terminalDefaultKeybinds("win32"),
+    );
+    registerWindowActionDelivery(
+      window as unknown as BrowserWindow,
+      () => catalog,
+      createKeybindCapture("win32"),
+      () => undefined,
+      { platform: "win32" },
+      { clipboardHasText: () => hasText },
+    );
+    const event = { defaultPrevented: false, preventDefault: vi.fn() };
+    contents.emit("before-input-event", event, {
+      type: "keyDown",
+      key: "V",
+      code: "KeyV",
+      control: true,
+      shift: true,
+      alt: false,
+      meta: false,
+    });
+    expect(invoked).toEqual(hasText ? ["pasteSelectedTerminal"] : []);
+    expect(event.preventDefault).toHaveBeenCalledTimes(hasText ? 1 : 0);
+  },
+);

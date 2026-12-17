@@ -53,7 +53,7 @@ function delivery(platform: string, editing: () => boolean) {
     createKeybindCapture(platform),
     () => undefined,
     { platform },
-    editing,
+    { textEntry: editing },
   );
   const press = (key: string, modifiers: Record<string, boolean>) => {
     let prevented = false;
